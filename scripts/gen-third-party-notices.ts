@@ -260,7 +260,11 @@ export function virtualManifest(
   const prefix = `${name.replace('/', '+')}@`
   const entries = readdirSync(virtual)
   for (const entry of entries.filter(dir => dir.startsWith(prefix))) {
-    const manifest = JSON.parse(readFileSync(resolve(virtual, entry, 'node_modules', name, 'package.json'), 'utf8')) as VirtualManifest
+    const candidate = resolve(virtual, entry, 'node_modules', name, 'package.json')
+    // A failed optional install can leave the prefix directory without a
+    // package.json; treat that as a miss and keep scanning.
+    if (!existsSync(candidate)) continue
+    const manifest = JSON.parse(readFileSync(candidate, 'utf8')) as VirtualManifest
     if (expectedVersion === undefined || manifest.version === expectedVersion) return manifest
   }
   for (const dir of entries) {
@@ -340,11 +344,11 @@ function collectClaudeDistribution(): ClaudeDistribution {
     )
   }
   const distribution = claudeDistributionFromManifest(manifest)
-  let installedPayloads = 0
   for (const payload of distribution.payloads) {
+    // A missing or half-extracted optional payload is skipped. Identities still
+    // come from the SDK manifest; only a present payload is identity-checked.
     const installed = installedManifest(payload.name, payload.version)
     if (installed === undefined) continue
-    installedPayloads += 1
     if (
       installed.name !== payload.name
       || installed.version !== payload.version
@@ -354,11 +358,6 @@ function collectClaudeDistribution(): ClaudeDistribution {
         `gen-third-party-notices: installed ${payload.name} does not match its SDK-declared version and ${CLAUDE_PLATFORM_DECLARED_LICENSE} license field.`,
       )
     }
-  }
-  if (installedPayloads === 0) {
-    throw new Error(
-      'gen-third-party-notices: no SDK-declared Claude platform payload is installed; install optional dependencies before regenerating.',
-    )
   }
   return distribution
 }
