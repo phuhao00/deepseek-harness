@@ -220,7 +220,7 @@ Source: [`packages/credentials/credentials/src/index.ts`](../../packages/credent
 
 ### `ctx.credentialsController` — `CredentialsController`
 
-Host service backing the generated `ctx.remote.credentials` namespace. It carries every wire obligation the credential seam itself does not: the batch fan-out bound, the field-by-field view projection, the reference-grammar guard, and the refusal mapping. Secret values cross in one direction only — no method here returns one.
+Host service backing the generated `ctx.remote.credentials` namespace. It carries every wire obligation the credential seam itself does not: the batch fan-out bound, the field-by-field view projection, the reference-grammar guard, and the refusal mapping. Raw secret values cross in one direction only; reads can carry a first-four/last-four mask but never the value.
 
 ```ts cordis-catalog
 /**
@@ -231,7 +231,7 @@ Host service backing the generated `ctx.remote.credentials` namespace. It carrie
  * @returns one view per requested name, keyed by that name.
  * @throws TypertRemoteFailure when the request is invalid or no credential provider is mounted.
  */
-@Remote async describe(refs: string[]): Promise<Record<string, CredentialInfo>>
+@Remote async describe(refs: string[]): Promise<Record<string, CredentialView>>
 
 /**
  * Store one value from a configuration surface. The value crosses the wire in
@@ -249,6 +249,8 @@ Host service backing the generated `ctx.remote.credentials` namespace. It carrie
  */
 @Remote async unset(ref: string): Promise<void>
 ```
+
+Types: [CredentialView](settings.md)
 
 Source: [`packages/api/settings-controller/src/credentials.ts`](../../packages/api/settings-controller/src/credentials.ts)
 

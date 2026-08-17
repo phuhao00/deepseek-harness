@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-agent-default-model` supplies the deployment's default model selection — provider, model, and optional reasoning effort — that agent entry points apply when a fresh session has no selection of its own. Direct entry points such as `dsh --profile headless` and Host-backed entry points read `ctx.agentDefaultModel` instead of owning parallel defaults, so one composition entry controls which model new agents start on. A mounted settings provider layers the user's choice over the composition entry, and a saved change is visible on the next read. It is one process-wide default: per-session model selection remains the entry point's responsibility. Choose it when you want a single place to set the model new agents use.
+`dsh-agent-default-model` supplies the deployment's default model selection — provider, model, and optional reasoning effort — that agent entry points apply when a fresh session has no selection of its own. It also stores an optional preferred image-model id for same-provider fallback when a prompt carries images. Direct and Host-backed entry points read `ctx.agentDefaultModel`, so one composition entry controls which model new agents start on. A mounted settings provider layers the user's choices over that entry, and a saved change is visible on the next read. Per-session model selection remains the entry point's responsibility.
 
 ## Table of Contents
 
@@ -43,11 +43,11 @@ The composition entry is the base of the default: it requires a provider and mod
 | `provider` | required | Registered provider route for fresh agents |
 | `model` | required | Provider-owned model id for fresh agents |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-agent-default-model) is the exhaustive source for every accepted field. `reasoningEffort` is deliberately not a config field: it belongs to the settings layer, so a complete saved selection can clear an effort when the next selected model has none, while a composition value would be inherited again.
+The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-agent-default-model) is the exhaustive source for every accepted field. `reasoningEffort` and `imageModel` belong to the settings layer rather than plugin config. A complete saved selection can clear an effort when the next model has none, while `imageModel` remains an independent preference for image-prompt fallback.
 
 ### Read and change the default
 
-`currentSelection()` returns a detached `{ provider, model, reasoningEffort? }` for a newly created agent; `saveSelection()` stores the complete selection for later agents.
+`currentSelection()` returns a detached `{ provider, model, reasoningEffort? }` for a newly created agent. `preferredImageModel()` returns the trimmed `imageModel` id or `undefined`; the Session Controller uses it only when the current route needs an image-capable sibling. `saveSelection()` stores the complete selection for later agents while retaining that independent image preference.
 
 ```text
 const selection = ctx.agentDefaultModel.currentSelection()
@@ -68,7 +68,7 @@ This section explains how the service realizes the behavior above; the observabl
 
 ### Design concept
 
-The service is a composition entry with a settings-backed source. The plugin config supplies the base `{ provider, model }`; when a settings provider is mounted, the `agent-default-model` settings section becomes the live source and every consumer reads through `currentSelection()`, so a settings write needs no registration-level rebuild. `reasoningEffort` lives only in the settings schema — the config cannot carry it, because an effort cleared by a new selection must stay cleared rather than being re-inherited from composition.
+The service is a composition entry with a settings-backed source. The plugin config supplies the base `{ provider, model }`; when a settings provider is mounted, the `agent-default-model` settings section becomes the live source, so a settings write needs no registration-level rebuild. `reasoningEffort` and `imageModel` live only in the settings schema. Saving the main selection replaces its fields while preserving `imageModel`.
 
 ### Source map
 
@@ -79,7 +79,7 @@ The service is a composition entry with a settings-backed source. The plugin con
 
 ### Behavior notes
 
-Both public methods are thin reads and writes over that source: `currentSelection()` returns a fresh detached object so a caller can hold it without aliasing service state, and `saveSelection()` writes the whole selection through `ctx.settings` when present.
+The public methods are thin reads and writes over that source: `currentSelection()` returns a fresh detached object, `preferredImageModel()` normalizes a blank preference to absent, and `saveSelection()` writes through `ctx.settings` when present.
 
 </details>
 

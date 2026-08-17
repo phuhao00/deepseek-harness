@@ -8,9 +8,11 @@
 import { Context } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type { CredentialProvider } from '@deepseek-ai/dsh-credentials'
-import type { CredentialInfo } from '@deepseek-ai/dsh-credentials/types'
+import type { CredentialInfo, CredentialRef } from '@deepseek-ai/dsh-credentials/types'
 import { Remote, TypertRemoteFailure, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { z } from 'zod'
+import { credentialHint } from './credential-hint.ts'
+import type { CredentialView } from './types.ts'
 
 /**
  * Fan-out bound on one remote `describe` batch. A settings page asks about the
@@ -40,17 +42,26 @@ function parseRequest<T>(method: string, schema: z.ZodType<T>, value: unknown): 
 }
 
 /**
- * Copy exactly the fields {@link CredentialInfo} declares. The Gateway returns
- * a business result without decoding it, so a provider whose `describe` carried
- * extra enumerable properties would otherwise serialize them to the caller.
+ * Build the browser view from one provider description and, when configured,
+ * a freshly resolved value. The Gateway returns a business result without
+ * decoding it, so every field is copied explicitly.
+ * @param credentials - provider that owns the reference.
+ * @param ref - validated reference.
  * @param info - the provider's answer for one reference.
- * @returns the same facts with nothing else attached.
+ * @returns redacted state plus a recognizable mask when a value resolves.
  */
-function projectCredentialInfo(info: CredentialInfo): CredentialInfo {
+async function projectCredentialInfo(
+  credentials: CredentialProvider,
+  ref: CredentialRef,
+  info: CredentialInfo,
+): Promise<CredentialView> {
+  const resolved = info.configured ? await credentials.resolve(ref) : undefined
+  const value = resolved?.value.trim() ?? ''
   return {
     configured: info.configured,
     ...info.source === undefined ? {} : { source: info.source },
     writable: info.writable,
+    ...value === '' ? {} : { hint: credentialHint(value) },
   }
 }
 
@@ -65,8 +76,8 @@ declare module '@deepseek-ai/cordis' {
  * Host service backing the generated `ctx.remote.credentials` namespace. It
  * carries every wire obligation the credential seam itself does not: the batch
  * fan-out bound, the field-by-field view projection, the reference-grammar
- * guard, and the refusal mapping. Secret values cross in one direction only —
- * no method here returns one.
+ * guard, and the refusal mapping. Raw secret values cross in one direction
+ * only; reads can carry a first-four/last-four mask but never the value.
  */
 export class CredentialsController extends TypertRemoteService {
   /** @param ctx - Host context where a credential provider may be mounted. */
@@ -83,12 +94,14 @@ export class CredentialsController extends TypertRemoteService {
    * @throws TypertRemoteFailure when the request is invalid or no credential provider is mounted.
    */
   @Remote
-  async describe(refs: string[]): Promise<Record<string, CredentialInfo>> {
+  async describe(refs: string[]): Promise<Record<string, CredentialView>> {
     const request = parseRequest('credentials.describe', describeRequestSchema, { refs })
     const branded = request.refs.map(ref => [ref, credentialRef(ref)] as const)
     const credentials = this.provider()
-    const entries = await Promise.all(branded.map(async ([ref, key]) =>
-      [ref, projectCredentialInfo(await credentials.describe(key))] as const))
+    const entries = await Promise.all(branded.map(async ([ref, key]) => [
+      ref,
+      await projectCredentialInfo(credentials, key, await credentials.describe(key)),
+    ] as const))
     return Object.fromEntries(entries)
   }
 

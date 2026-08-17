@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-client-ui-settings-models` is the Models settings page of the dsh web client: users configure API keys (stored write-only under the profile's credential reference), edit each provider's model list, and hand-declare custom pi-ai routes, with provider rows and one editor card at a time. The page joins the provider directory, the settings document, and the credential descriptions into one shared snapshot, so a row's state stays consistent across all three. It also walks first-run users through two ordered dialogs — a versioned internal-testing notice and the conditional official-DeepSeek credential step.
+`dsh-client-ui-settings-models` is the Models settings page of the dsh web client: users configure API keys, model lists, a preferred image model, and optional OpenMontage generation routing. The page joins the provider directory, settings, credential descriptions, and Host model catalog into one shared view, with one provider editor open at a time. It also walks first-run users through a versioned internal-testing notice and the conditional official-DeepSeek credential step.
 
 ## Table of Contents
 
@@ -30,6 +30,10 @@ Open the Models page from the Settings navigation to see every configured provid
 ### API keys
 
 The primary field on an editor card is a single **API key** input — the page never asks for an environment-variable name. A typed key stores write-only through `credentials.set` under the profile's reference, deriving `<ROUTE>_API_KEY` when the profile has none, and the pi-ai profile records that derivation as `apiKeyEnv`, so `settings.yaml` never carries a key value. Leaving a new pi-ai provider's key blank saves a reference-free profile and preserves provider-native authentication (for example the Bedrock credential chain or Vertex ADC). A row labels API-key state with a green solid dot only when a referenced credential is confirmed configured, and with a red solid dot only when a named reference is confirmed missing. A successful Apply emits a local accessible status message without echoing secret material.
+
+### Vision and generation
+
+When the Host exposes `agent-default-model`, **Image model** lists catalog entries that declare image input. **Automatic** unsets the preference so prompt admission can choose a same-provider Qwen-branded image model. When the Host exposes `openmontage`, the page also selects a generation credential, API origin, and Token Plan video, image, speech, and voice ids. Credential status may show a first-four/last-four hint but never the secret. A named gateway writes its reference and known origin together; a typed key targets the selected writable reference, or `OPENMONTAGE_GENERATION_API_KEY` when Automatic or a launch-environment value makes that reference read-only. Clearing a generation override restores the composition value, and accepted changes rewrite the OpenMontage checkout `.env`.
 
 ### Editing a provider
 
@@ -82,6 +86,8 @@ These pages cover the settings base, the seams this page joins, and the design r
 - [settings](../../settings/README.md) — the durable user-settings seam and its file provider.
 - [credentials](../../credentials/README.md) — the credential-reference seam this page writes keys through.
 - [llm](../../llm/README.md) — the adapter registry whose providers this page configures.
+- [agent-default-model](../../core/agent-default-model/README.md) — the stored preferred image model and deployment default.
+- [openmontage](../../openmontage/openmontage/README.md) — the generation binding and checkout `.env` synchronization.
 - [Web config plane](../../../.agents/notes/implemented/architecture/2026-07-30-web-config-plane.md) — the hand-written editor's design rationale.
 
 -----

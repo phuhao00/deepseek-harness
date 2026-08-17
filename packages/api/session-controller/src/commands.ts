@@ -26,6 +26,7 @@ import {
   hasApiSessionSubagentOwner,
   inspectApiSession,
 } from './agent.ts'
+import { declaresImageInput, pickImageCapableModel } from './image-capable-route.ts'
 import type {
   SessionAttachmentRequest,
   SessionAttachmentValue,
@@ -308,18 +309,41 @@ export class SessionCommandController {
     const hasImage = request.content.some(part => part.type === 'image')
     const admit = async (): Promise<SessionPromptValue> => {
       try {
+        let imageFallback: AgentModelSelection | undefined
         if (hasImage) {
           const current = this.agents.selectionFor(agent).current
           const model = await this.ctx.llm.resolveModelInfo(current.provider, current.model)
-          if (model.inputModalities !== undefined && !model.inputModalities.includes('image')) {
-            reject(
-              'attachment-error',
-              `Model "${current.model}" does not support image input.`,
-              { reason: 'MODEL_DOES_NOT_SUPPORT_IMAGES' },
+          if (model.inputModalities !== undefined && !declaresImageInput(model)) {
+            const fallback = pickImageCapableModel(
+              current.provider,
+              current.model,
+              await this.ctx.llm.listModels(current.provider),
+              this.ctx.agentDefaultModel.preferredImageModel(),
             )
+            if (fallback === undefined) {
+              reject(
+                'attachment-error',
+                `Model "${current.model}" does not support image input.`,
+                { reason: 'MODEL_DOES_NOT_SUPPORT_IMAGES' },
+              )
+            }
+            const resolved = await this.ctx.llm.resolveCallConfig({
+              provider: fallback.provider,
+              model: fallback.id,
+            })
+            imageFallback = {
+              provider: resolved.provider,
+              model: resolved.model,
+              ...(resolved.reasoningEffort === undefined
+                ? {}
+                : { reasoningEffort: resolved.reasoningEffort }),
+            }
           }
         }
         const content = await durablePromptContent(this.ctx, request.content)
+        if (imageFallback !== undefined) {
+          this.agents.selectForNextRequest(agent, imageFallback)
+        }
         const message: UserMessage = createUserMessage({ content, source })
         if (request.mode === 'steer') agent.steer(message)
         else agent.followup(message)

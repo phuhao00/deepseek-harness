@@ -73,7 +73,9 @@ describe('the credentials Remote namespace a configuration surface calls', () =>
     const controller = await boot({ DEEPSEEK_API_KEY: 'sk-seeded' })
     const described = await controller.describe(['DEEPSEEK_API_KEY', 'OPENAI_API_KEY'])
     expect(described).toEqual({
-      DEEPSEEK_API_KEY: { configured: true, source: 'memory', writable: true },
+      DEEPSEEK_API_KEY: {
+        configured: true, source: 'memory', writable: true, hint: 'sk-s••••eded',
+      },
       OPENAI_API_KEY: { configured: false, writable: true },
     })
     expect(JSON.stringify(described)).not.toContain('sk-seeded')
@@ -111,7 +113,11 @@ describe('the credentials Remote namespace a configuration surface calls', () =>
     const controller = await boot()
     await controller.set('DEEPSEEK_API_KEY', 'sk-live')
     expect(await controller.describe(['DEEPSEEK_API_KEY']))
-      .toEqual({ DEEPSEEK_API_KEY: { configured: true, source: 'memory', writable: true } })
+      .toEqual({
+        DEEPSEEK_API_KEY: {
+          configured: true, source: 'memory', writable: true, hint: '••••',
+        },
+      })
     await controller.unset('DEEPSEEK_API_KEY')
     expect(await controller.describe(['DEEPSEEK_API_KEY']))
       .toEqual({ DEEPSEEK_API_KEY: { configured: false, writable: true } })

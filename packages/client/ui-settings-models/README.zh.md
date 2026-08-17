@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-client-ui-settings-models` 是 dsh Web 客户端的 Models 设置页面：用户可以配置 API 密钥（以只写方式存入 profile 的凭据引用之下）、编辑每个提供方的模型列表，并手工声明自定义 pi-ai 路由；页面以提供方行展示，一次只展开一张编辑卡片。该页面把提供方目录、设置文档与凭据描述合并为一个共享快照，因此行的状态在三个方面始终一致。它还会带首次运行的用户走两个有序弹窗——版本化内测声明，以及按条件显示的官方 DeepSeek 凭据步骤。
+`dsh-client-ui-settings-models` 是 dsh Web 客户端的 Models 设置页面：用户可以配置 API 密钥、模型列表、首选看图模型与可选的 OpenMontage 生成路由。该页面把提供方目录、设置、凭据描述与 Host 模型目录合并为一个共享视图，且一次只展开一张提供方编辑卡片。它还会带首次运行的用户完成版本化内测声明，以及按条件显示的官方 DeepSeek 凭据步骤。
 
 ## 目录
 
@@ -30,6 +30,10 @@ kind: "package-reference"
 ### API 密钥
 
 编辑卡片上的主字段是单独一个 **API 密钥**输入框——页面从不询问环境变量名。键入的密钥经 `credentials.set` 以**只写**方式存入 profile 的引用之下，profile 没有引用时便派生 `<ROUTE>_API_KEY`，pi-ai profile 会把这次派生记录为 `apiKeyEnv`，因此 `settings.yaml` 从不携带密钥值。为新的 pi-ai 提供方留空密钥会保存一个不带引用的 profile，从而保留提供方原生认证（例如 Bedrock 凭据链或 Vertex ADC）。只有确认引用的凭据已配置时，行才会以绿色实心点标示 API 密钥状态；只有确认具名引用缺失时，才会以红色实心点标示。「应用」成功后会发出本地无障碍状态消息，且绝不回显任何机密内容。
+
+### 看图与生成
+
+Host 暴露 `agent-default-model` 时，**看图模型**会列出声明接受图片输入的目录条目。选择**自动**会取消该偏好，让提示词接纳过程选择同提供方且 Qwen 品牌的看图模型。Host 暴露 `openmontage` 时，页面还会选择生成凭据、API 源站，以及 Token Plan 的视频、图片、语音与音色 id。凭据状态可以显示首四位／末四位提示，但绝不显示完整密钥。具名网关会同时写入其引用与已知源站；键入的密钥会写入所选可写引用，而在自动模式或启动环境值让该引用只读时写入 `OPENMONTAGE_GENERATION_API_KEY`。清除生成覆盖会恢复组合值，接受的更改会重写 OpenMontage 检出的 `.env`。
 
 ### 编辑提供方
 
@@ -82,6 +86,8 @@ kind: "package-reference"
 - [settings](../../settings/README.zh.md)——持久化用户设置 seam 及其文件提供方。
 - [credentials](../../credentials/README.zh.md)——本页写入密钥所经的凭据引用 seam。
 - [llm](../../llm/README.zh.md)——本页所配置提供方所在的适配器注册表。
+- [agent-default-model](../../core/agent-default-model/README.zh.md)——已存储的首选看图模型与部署默认值。
+- [openmontage](../../openmontage/openmontage/README.zh.md)——生成绑定与检出 `.env` 同步。
 - [Web 配置平面](../../../.agents/notes/implemented/architecture/2026-07-30-web-config-plane.zh.md)——手写编辑器的设计依据。
 
 -----

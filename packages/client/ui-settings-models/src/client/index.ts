@@ -42,7 +42,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 /** Dictionary namespace owned by this plugin. */
 const NS = 'settings.models'
 export type {
-  ModelsCredentials, ModelsLlm, ModelsSettingsState, ModelsWire, ProviderDirectoryEntry, ProviderRow,
+  ModelsCredentials, ModelsLlm, ModelsSession, ModelsSettingsState, ModelsWire,
+  ProviderDirectoryEntry, ProviderRow,
 } from './store.ts'
 
 /**
@@ -61,7 +62,7 @@ export function refreshIfLoaded(controller: ModelsSettingsStore): void {
  * constrained; registration depends on each slot through `slots.inject()`.
  */
 export const inject = [
-  'slots', 'locale', 'remote', 'remote.credentials', 'remote.llm', 'remote.settings',
+  'slots', 'locale', 'remote', 'remote.credentials', 'remote.llm', 'remote.session', 'remote.settings',
   'settingsScope', 'settingsSchema',
 ]
 
@@ -79,6 +80,7 @@ export function apply(ctx: ClientContext): void {
   const wire: ModelsWire = {
     credentials: ctx.remote.credentials,
     llm: ctx.remote.llm,
+    session: ctx.remote.session,
     settings: ctx.remote.settings,
   }
   const controller = new ModelsSettingsStore(wire, schema, ctx.settingsScope.describe())

@@ -539,6 +539,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   SettingsDescribeValue: 'settings.md',
   SettingsDocumentOpenValue: 'settings.md',
   AgentPresetDirectoryOpenValue: 'settings.md',
+  CredentialView: 'settings.md',
   SettingsNamespaceView: 'settings.md',
   SettingsPathOpView: 'settings.md',
   SettingsSecretView: 'settings.md',

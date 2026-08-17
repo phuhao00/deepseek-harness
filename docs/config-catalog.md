@@ -47,7 +47,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/agent-default-model/src/index.ts:41`](../packages/core/agent-default-model/src/index.ts)
+Source: [`packages/core/agent-default-model/src/index.ts:47`](../packages/core/agent-default-model/src/index.ts)
 
 <a id="deepseek-aidsh-agent-instructions"></a>
 
@@ -1524,6 +1524,77 @@ export interface Config {
 ```
 
 Source: [`packages/feedback/message-feedback/src/index.ts:49`](../packages/feedback/message-feedback/src/index.ts)
+
+<a id="deepseek-aidsh-opencut"></a>
+
+## `@deepseek-ai/dsh-opencut`
+
+Requires: `skills` · `systemPrompt`
+
+```ts config-catalog
+/** Absolute path to a local OpenCut rewrite checkout. */
+export interface Config {
+  /**
+   * Absolute filesystem path of the OpenCut checkout.
+   * When omitted, `apply()` reads `OPENCUT_ROOT` and then validates the tree.
+   */
+  root?: string
+  /**
+   * Load-time git sync. `pull` fetches and fast-forwards a clean tree that is
+   * behind upstream; `check` fails when behind; `off` skips git.
+   */
+  update?: CheckoutUpdateMode
+}
+
+/** How `apply()` treats a checkout that is behind its upstream. */
+export type CheckoutUpdateMode = 'off' | 'check' | 'pull'
+```
+
+Source: [`packages/opencut/opencut/src/index.ts:61`](../packages/opencut/opencut/src/index.ts)
+
+<a id="deepseek-aidsh-openmontage"></a>
+
+## `@deepseek-ai/dsh-openmontage`
+
+Requires: `skills` · `systemPrompt` · `credentials`
+
+```ts config-catalog
+/** Absolute path to a local OpenMontage checkout. */
+export interface Config {
+  /**
+   * Absolute filesystem path of the OpenMontage checkout.
+   * When omitted, `apply()` reads `OPENMONTAGE_ROOT` and then validates the tree.
+   */
+  root?: string
+  /**
+   * Load-time git sync. `pull` fetches and fast-forwards a clean tree that is
+   * behind upstream; `check` fails when behind; `off` skips git.
+   */
+  update?: CheckoutUpdateMode
+  /**
+   * POSIX credential ref copied into the checkout `.env`. Any provider name is
+   * accepted (`OPENROUTER_API_KEY`, `OPENAI_API_KEY`, Qwen Token Plan, DashScope).
+   * When omitted, `OPENMONTAGE_GENERATION_API_KEY`, then the Qwen / DashScope
+   * refs, are tried.
+   */
+  tokenPlanKeyEnv?: string
+  /** API origin. Inferred only for known Qwen Token Plan / DashScope refs. */
+  tokenPlanBaseUrl?: string
+  /** Default Token Plan video model written to the checkout. */
+  tokenPlanVideoModel?: string
+  /** Default Token Plan image model written to the checkout. */
+  tokenPlanImageModel?: string
+  /** Default Token Plan speech model written to the checkout. */
+  tokenPlanTtsModel?: string
+  /** Default Qwen-Audio-TTS voice id written to the checkout. */
+  tokenPlanTtsVoice?: string
+}
+
+/** How `apply()` treats a checkout that is behind its upstream. */
+export type CheckoutUpdateMode = 'off' | 'check' | 'pull'
+```
+
+Source: [`packages/openmontage/openmontage/src/index.ts:88`](../packages/openmontage/openmontage/src/index.ts)
 
 <a id="deepseek-aidsh-permission-presets"></a>
 

@@ -7,6 +7,21 @@
  * @module @deepseek-ai/dsh-api-settings-controller/types
  */
 
+/** Browser-safe view of one credential reference. */
+export interface CredentialView {
+  /** Whether resolving the reference would currently return a value. */
+  readonly configured: boolean
+  /** Source layer currently supplying the value; absent while unconfigured. */
+  readonly source?: string
+  /** Whether the active provider can write this reference. */
+  readonly writable: boolean
+  /**
+   * Recognizable first-four/last-four mask; present only when a configured
+   * non-empty value resolves.
+   */
+  readonly hint?: string
+}
+
 /** Stable settings failure details returned by the `settings` namespace. */
 export interface SettingsErrorDetailsMap {
   /**

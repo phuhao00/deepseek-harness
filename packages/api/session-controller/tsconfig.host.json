@@ -13,6 +13,7 @@
     "src/agent.ts",
     "src/catalog.ts",
     "src/commands.ts",
+    "src/image-capable-route.ts",
     "src/control.ts",
     "src/file-references.ts",
     "src/history.ts",

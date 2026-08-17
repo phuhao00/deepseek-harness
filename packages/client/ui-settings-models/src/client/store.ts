@@ -30,6 +30,9 @@ export type ModelsLlm = Pick<
   'discoverModels' | 'listConfigurableProviders' | 'listProviders'
 >
 
+/** Session Remote methods used by the Models page. */
+export type ModelsSession = Pick<ClientRemote['session'], 'modelCatalog'>
+
 /** One provider row after joining the configurable directory with live routes. */
 export interface ProviderDirectoryEntry {
   readonly provider: string
@@ -83,6 +86,8 @@ export interface ModelsWire {
   credentials: ModelsCredentials
   /** Provider directory reads and draft endpoint discovery. */
   llm: ModelsLlm
+  /** Host-generation model catalog used by the preferred vision-model field. */
+  session: ModelsSession
 }
 
 /** One provider row the page renders. */

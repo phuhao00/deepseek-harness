@@ -157,8 +157,30 @@ function registerTextOnly(ctx: Context): void {
 function currentSelection(ctx: Context, sessionId: SessionId) {
   const session = ctx.sessions.get(sessionId)
   if (session === undefined) throw new Error('expected a live test Session')
-  return ctx.sessionProjections.snapshot(session).values.modelSelection?.next
+  const selection = ctx.sessionProjections.stateOf(session, 'modelSelection')
+  return selection?.pending
+    ?? selection?.lastUsed
     ?? ctx.agentDefaultModel.currentSelection()
+}
+
+/** Same-provider catalog used by the image-prompt vision fallback tests. */
+function registerTokenPlanVisionCatalog(ctx: Context): void {
+  ctx.llm.registerAdapter(['qwen-token-plan-cn'], new class extends CatalogAdapter {
+    override resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {
+      return Promise.resolve({
+        provider,
+        id: model,
+        name: model,
+        inputModalities: model.startsWith('qwen') || model.startsWith('kimi')
+          ? ['text', 'image']
+          : ['text'],
+      })
+    }
+  }('Qwen Token Plan CN', [
+    { provider: 'qwen-token-plan-cn', id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', inputModalities: ['text'] },
+    { provider: 'qwen-token-plan-cn', id: 'kimi-k2.5', name: 'Kimi K2.5', inputModalities: ['text', 'image'] },
+    { provider: 'qwen-token-plan-cn', id: 'qwen3.6-flash', name: 'Qwen3.6 Flash', inputModalities: ['text', 'image'] },
+  ]))
 }
 
 describe('Web session model selection', () => {
@@ -228,6 +250,83 @@ describe('Web session model selection', () => {
       error: { code: 'attachment-error', details: { reason: 'TOO_MANY_IMAGES' } },
     })
     expect(saveImage).toHaveBeenCalledTimes(2)
+    await ctx.fiber.dispose()
+  })
+
+  it('switches a text-only Token Plan selection to a same-provider vision model when a prompt carries images', async () => {
+    const { ctx, agent, sessionId } = await harness()
+    registerTokenPlanVisionCatalog(ctx)
+    ctx.provide('attachments', {
+      saveImages: () => Promise.resolve([{
+        attachmentId: 'att-vision', mediaType: 'image/png', bytes: 1, width: 1, height: 1,
+      }]),
+    } as never)
+    Object.assign(agent, { followup: vi.fn() })
+    const remote = createSessionTestRemote(ctx, {
+      defaultModelSelection: () => ({ provider: 'qwen-token-plan-cn', model: 'deepseek-v4-pro' }),
+      cwd: '/tmp',
+    })
+
+    const result = await remote.prompt(promptRequest({
+      sessionId,
+      mode: 'queue' as const,
+      content: [
+        { type: 'image' as const, mediaType: 'image/png' as const, data: 'AQ==' },
+        { type: 'text' as const, text: 'what is in this image' },
+      ],
+    }))
+    expect(result.ok).toBe(true)
+    expect(currentSelection(ctx, sessionId))
+      .toEqual({ provider: 'qwen-token-plan-cn', model: 'qwen3.6-flash' })
+    expect(agent.session.events.findLast(event => event.type === 'model/selection')?.data)
+      .toEqual({ provider: 'qwen-token-plan-cn', model: 'qwen3.6-flash' })
+    await ctx.fiber.dispose()
+  })
+
+  it('uses a configured preferred vision model on an image prompt', async () => {
+    const { ctx, agent, sessionId } = await harness()
+    registerTokenPlanVisionCatalog(ctx)
+    ctx.provide('attachments', {
+      saveImages: () => Promise.resolve([{
+        attachmentId: 'att-preferred', mediaType: 'image/png', bytes: 1, width: 1, height: 1,
+      }]),
+    } as never)
+    Object.assign(agent, { followup: vi.fn() })
+    const remote = createSessionTestRemote(ctx, {
+      defaultModelSelection: () => ({ provider: 'qwen-token-plan-cn', model: 'deepseek-v4-pro' }),
+      preferredImageModel: () => 'kimi-k2.5',
+      cwd: '/tmp',
+    })
+
+    const result = await remote.prompt(promptRequest({
+      sessionId,
+      mode: 'queue' as const,
+      content: [{ type: 'image' as const, mediaType: 'image/png' as const, data: 'AQ==' }],
+    }))
+    expect(result.ok).toBe(true)
+    expect(currentSelection(ctx, sessionId))
+      .toEqual({ provider: 'qwen-token-plan-cn', model: 'kimi-k2.5' })
+    await ctx.fiber.dispose()
+  })
+
+  it('still refuses an image prompt when the provider advertises no vision model', async () => {
+    const { ctx, agent, sessionId } = await harness()
+    registerTextOnly(ctx)
+    Object.assign(agent, { followup: vi.fn() })
+    const remote = createSessionTestRemote(ctx, {
+      defaultModelSelection: () => ({ provider: 'text-only', model: 'plain' }),
+      cwd: '/tmp',
+    })
+
+    const denied = await remote.prompt(promptRequest({
+      sessionId,
+      mode: 'queue' as const,
+      content: [{ type: 'image' as const, mediaType: 'image/png' as const, data: 'AQ==' }],
+    }))
+    expect(denied).toMatchObject({
+      ok: false,
+      error: { code: 'attachment-error', details: { reason: 'MODEL_DOES_NOT_SUPPORT_IMAGES' } },
+    })
     await ctx.fiber.dispose()
   })
 
