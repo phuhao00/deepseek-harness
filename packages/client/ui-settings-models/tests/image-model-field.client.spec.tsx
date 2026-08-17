@@ -81,11 +81,11 @@ describe('ImageModelField', () => {
     expect(screen.getByRole('option', { name: en.imageModelAuto })).toBeTruthy()
     fireEvent.change(select, { target: { value: 'kimi-k2.5' } })
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
-    expect(mutate.mock.calls[0]).toEqual([
+    expect(mutate).toHaveBeenCalledWith(
       'agent-default-model',
       [{ op: 'set', path: ['imageModel'], value: 'kimi-k2.5' }],
       3,
-    ])
+    )
     expect(load).toHaveBeenCalledTimes(1)
 
     cleanup()
@@ -108,10 +108,10 @@ describe('ImageModelField', () => {
     )
     fireEvent.change(await screen.findByLabelText(en.imageModel), { target: { value: '' } })
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
-    expect(mutate.mock.calls[0]).toEqual([
+    expect(mutate).toHaveBeenCalledWith(
       'agent-default-model',
       [{ op: 'unset', path: ['imageModel'] }],
       3,
-    ])
+    )
   })
 })

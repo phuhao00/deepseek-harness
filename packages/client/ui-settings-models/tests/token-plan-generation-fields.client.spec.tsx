@@ -181,12 +181,12 @@ describe('TokenPlanGenerationFields', () => {
     fireEvent.change(key, { target: { value: 'sk-or-from-page' } })
     fireEvent.blur(key)
     await waitFor(() => { expect(set).toHaveBeenCalledTimes(1) })
-    expect(set.mock.calls[0]).toEqual([PAGE_GENERATION_KEY_REF, 'sk-or-from-page'])
-    expect(mutate.mock.calls[0]).toEqual([
+    expect(set).toHaveBeenCalledWith(PAGE_GENERATION_KEY_REF, 'sk-or-from-page')
+    expect(mutate).toHaveBeenCalledWith(
       'openmontage',
       [{ op: 'set', path: ['tokenPlanKeyEnv'], value: PAGE_GENERATION_KEY_REF }],
       4,
-    ])
+    )
     expect(load).toHaveBeenCalledTimes(1)
   })
 
@@ -208,7 +208,7 @@ describe('TokenPlanGenerationFields', () => {
     fireEvent.change(key, { target: { value: 'sk-or-from-page' } })
     fireEvent.blur(key)
     await waitFor(() => { expect(set).toHaveBeenCalledTimes(1) })
-    expect(set.mock.calls[0]).toEqual(['OPENROUTER_API_KEY', 'sk-or-from-page'])
+    expect(set).toHaveBeenCalledWith('OPENROUTER_API_KEY', 'sk-or-from-page')
     expect(mutate).not.toHaveBeenCalled()
   })
 
@@ -236,7 +236,7 @@ describe('TokenPlanGenerationFields', () => {
         { op: 'set', path: ['tokenPlanBaseUrl'], value: OPENROUTER_ORIGIN },
       ],
       4,
-    ])
+    )
   })
 
   it('accepts a custom OpenRouter credential name', async () => {
@@ -259,11 +259,11 @@ describe('TokenPlanGenerationFields', () => {
     fireEvent.change(custom, { target: { value: 'OPENROUTER_API_KEY' } })
     fireEvent.blur(custom)
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
-    expect(mutate.mock.calls[0]).toEqual([
+    expect(mutate).toHaveBeenCalledWith(
       'openmontage',
       [{ op: 'set', path: ['tokenPlanKeyEnv'], value: 'OPENROUTER_API_KEY' }],
       4,
-    ])
+    )
   })
 
   it('lists Token Plan video ids and commits a catalog choice', async () => {
@@ -287,11 +287,11 @@ describe('TokenPlanGenerationFields', () => {
     )).toBe(true)
     fireEvent.change(video, { target: { value: 'wan2.7-t2v' } })
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
-    expect(mutate.mock.calls[0]).toEqual([
+    expect(mutate).toHaveBeenCalledWith(
       'openmontage',
       [{ op: 'set', path: ['tokenPlanVideoModel'], value: 'wan2.7-t2v' }],
       4,
-    ])
+    )
   })
 
   it('unsets a cleared custom speech model', async () => {
@@ -314,10 +314,10 @@ describe('TokenPlanGenerationFields', () => {
     fireEvent.change(speech, { target: { value: '' } })
     fireEvent.blur(speech)
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
-    expect(mutate.mock.calls[0]).toEqual([
+    expect(mutate).toHaveBeenCalledWith(
       'openmontage',
       [{ op: 'unset', path: ['tokenPlanTtsModel'] }],
       4,
-    ])
+    )
   })
 })
