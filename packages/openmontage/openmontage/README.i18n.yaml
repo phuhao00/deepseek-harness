@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/openmontage/openmontage/README.md
-README.md: 9e73bfdc87495818ec27adc94b61625052ddbc96
-README.zh.md: 63fcd0f341b66b8ffe98a92ede2412f3a026a3e6
+README.md: c5571d5cf45d5fefa1d8f261d3b7b590772aaf7f
+README.zh.md: 0d932ee5384e9fd278e899150caa95f8e8c7c60f

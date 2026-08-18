@@ -229,7 +229,7 @@ describe('TokenPlanGenerationFields', () => {
     )
     fireEvent.change(screen.getByLabelText(en.tokenPlanKeyEnv), { target: { value: 'OPENROUTER_API_KEY' } })
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
-    expect(mutate.mock.calls[0]).toEqual([
+    expect(mutate).toHaveBeenCalledWith(
       'openmontage',
       [
         { op: 'set', path: ['tokenPlanKeyEnv'], value: 'OPENROUTER_API_KEY' },
