@@ -129,7 +129,7 @@ describe('TokenPlanGenerationFields', () => {
         namespace={undefined}
         rows={[]}
         api={credentialsApi() as never}
-        controller={{} as ModelsSettingsStore}
+        controller={new ModelsSettingsStore({} as never, {} as never, {} as never)}
         readOnly={false}
         t={key => en[key]}
       />,

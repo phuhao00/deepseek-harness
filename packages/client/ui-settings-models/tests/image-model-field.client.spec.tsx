@@ -46,7 +46,7 @@ describe('ImageModelField', () => {
       <ImageModelField
         namespace={undefined}
         api={{ settings: { mutate: vi.fn() }, session: { modelCatalog: vi.fn() } } as never}
-        controller={{} as ModelsSettingsStore}
+        controller={new ModelsSettingsStore({} as never, {} as never, {} as never)}
         readOnly={false}
         t={key => en[key]}
       />,
