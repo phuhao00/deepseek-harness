@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-08-20-issue-management-skip-forks.md
+2026-08-20-issue-management-skip-forks.md: 23c5b1d93a9d7c72aceb021db31ec7b7e8227dfd
+2026-08-20-issue-management-skip-forks.zh.md: f55a85898eaae910245dfb550e76b88452d2fe81
