@@ -40,6 +40,10 @@ pnpm dsh web
 
 `pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
 
+### Other entry modes
+
+`dsh --profile headless "task"` runs one job and exits. `dsh --profile acp` serves Agent Client Protocol on stdin/stdout. See the [CLI README](apps/cli/README.md) for profiles and flags.
+
 ## Community and support
 
 - Submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
