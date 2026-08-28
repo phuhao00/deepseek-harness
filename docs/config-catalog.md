@@ -1588,13 +1588,30 @@ export interface Config {
   tokenPlanTtsModel?: string
   /** Default Qwen-Audio-TTS voice id written to the checkout. */
   tokenPlanTtsVoice?: string
+  /** Default studio output duration in seconds (settings + studio form). */
+  outputDurationSeconds?: number
+  /** Default studio generation resolution (settings + studio form). */
+  outputResolution?: OpenMontageOutputResolution
+  /** Default upscale target after generation. Empty means no upscale. */
+  outputUpscaleTo?: OpenMontageUpscaleTarget | ''
+  /** Default studio generation profile (agent preference). */
+  generationProfile?: OpenMontageGenerationProfile
 }
 
 /** How `apply()` treats a checkout that is behind its upstream. */
 export type CheckoutUpdateMode = 'off' | 'check' | 'pull'
+
+/** One allowed studio output resolution. */
+export type OpenMontageOutputResolution = (typeof OUTPUT_RESOLUTIONS)[number]
+
+/** One allowed studio upscale target. */
+export type OpenMontageUpscaleTarget = (typeof UPSCALE_TARGETS)[number]
+
+/** One studio generation-profile id. */
+export type OpenMontageGenerationProfile = (typeof GENERATION_PROFILES)[number]
 ```
 
-Source: [`packages/openmontage/openmontage/src/index.ts:88`](../packages/openmontage/openmontage/src/index.ts)
+Source: [`packages/openmontage/openmontage/src/index.ts:111`](../packages/openmontage/openmontage/src/index.ts)
 
 <a id="deepseek-aidsh-permission-presets"></a>
 
@@ -3498,6 +3515,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@deepseek-ai/dsh-client-ui-layout` ([`packages/client/ui-layout/src/index.ts`](../packages/client/ui-layout/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-message-feedback` ([`packages/client/ui-message-feedback/src/index.ts`](../packages/client/ui-message-feedback/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-model-selection` ([`packages/client/ui-model-selection/src/index.ts`](../packages/client/ui-model-selection/src/index.ts))
+- `@deepseek-ai/dsh-client-ui-openmontage-studio` ([`packages/client/ui-openmontage-studio/src/index.ts`](../packages/client/ui-openmontage-studio/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-permission-presets` ([`packages/client/ui-permission-presets/src/index.ts`](../packages/client/ui-permission-presets/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-plan` ([`packages/client/ui-plan/src/index.ts`](../packages/client/ui-plan/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-reference` ([`packages/client/ui-reference/src/index.ts`](../packages/client/ui-reference/src/index.ts))
