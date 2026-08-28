@@ -1,14 +1,11 @@
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { usePinnedBrowserLanguages } from '@deepseek-ai/dsh-client-test-runtime'
 import { apply, inject } from '@deepseek-ai/dsh-client-ui-openmontage-studio/client'
 import type { StudioOverlayInjected } from '@deepseek-ai/dsh-client-ui-openmontage-studio/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { StudioFooterAction } from '../src/client/StudioFooterAction.tsx'
 import { StudioOverlay } from '../src/client/StudioOverlay.tsx'
-
-usePinnedBrowserLanguages('zh-CN')
 
 function ok<T>(value: T) {
   return { ok: true as const, value }
@@ -76,6 +73,7 @@ async function bench(options: {
   ctx.provide('uiWorkspace', { pickDirectory, listDirectory, connectWorkspace } as never)
   ctx.provide('sessions', { open, binding } as never)
   const locale = new LocaleRuntime(ctx)
+  locale.setLocale('zh')
   ctx.provide('locale', locale)
   return {
     ctx, slots: ctx.get('slots') as SlotRegistry, locale,
