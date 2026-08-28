@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type { SessionPendingInteractionSnapshot } from '@deepseek-ai/dsh-client-ui-session/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { StudioFooterAction } from '../src/client/StudioFooterAction.tsx'
@@ -12,11 +13,16 @@ import { zh } from '../src/client/locales.ts'
 afterEach(cleanup)
 
 const t = makeTranslate(zh)
+const noPendingInteraction: SessionPendingInteractionSnapshot = new Map()
 
 function emptySessions() {
   return bindSnapshotSelector(createSnapshotStore<SessionListState>({
     ids: [], byId: {}, current: undefined, phase: 'ready', subagentsByParent: {}, jobsBySession: {}, currentAddress: undefined,
   }))
+}
+
+function emptyPendingInteraction() {
+  return bindSnapshotSelector(createSnapshotStore(noPendingInteraction))
 }
 
 function emptyWorkspaces() {
@@ -31,6 +37,7 @@ describe('StudioFooterAction', () => {
     const view = render(<StudioFooterAction
       wide
       useSessions={emptySessions()}
+      useSessionPendingInteraction={emptyPendingInteraction()}
       useWorkspaces={emptyWorkspaces()}
       useStore={bindSnapshotSelector(store)}
       actions={store.actions}
@@ -45,6 +52,7 @@ describe('StudioFooterAction', () => {
     render(<StudioFooterAction
       wide
       useSessions={emptySessions()}
+      useSessionPendingInteraction={emptyPendingInteraction()}
       useWorkspaces={emptyWorkspaces()}
       useStore={bindSnapshotSelector(store)}
       actions={store.actions}
@@ -58,6 +66,7 @@ describe('StudioFooterAction', () => {
     render(<StudioFooterAction
       wide={false}
       useSessions={emptySessions()}
+      useSessionPendingInteraction={emptyPendingInteraction()}
       useWorkspaces={emptyWorkspaces()}
       useStore={bindSnapshotSelector(rail)}
       actions={rail.actions}

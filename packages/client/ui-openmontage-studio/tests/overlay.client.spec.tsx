@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type { SessionPendingInteractionSnapshot } from '@deepseek-ai/dsh-client-ui-session/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { StudioOverlay, type StudioOverlayInjected, type StudioSettingsSnapshot } from '../src/client/StudioOverlay.tsx'
@@ -12,6 +13,7 @@ import { zh } from '../src/client/locales.ts'
 afterEach(cleanup)
 
 const t = makeTranslate(zh)
+const noPendingInteraction: SessionPendingInteractionSnapshot = new Map()
 
 const workspace: WorkspaceView = {
   workspaceId: 'ws-1' as never,
@@ -26,6 +28,10 @@ function emptySessions() {
   return bindSnapshotSelector(createSnapshotStore<SessionListState>({
     ids: [], byId: {}, current: undefined, phase: 'ready', subagentsByParent: {}, jobsBySession: {}, currentAddress: undefined,
   }))
+}
+
+function emptyPendingInteraction() {
+  return bindSnapshotSelector(createSnapshotStore(noPendingInteraction))
 }
 
 function workspacesHook(items: readonly WorkspaceView[] = [workspace]) {
@@ -64,6 +70,7 @@ function mount(options: {
   const verbs = options.injected ?? injected()
   render(<StudioOverlay
     useSessions={emptySessions()}
+    useSessionPendingInteraction={emptyPendingInteraction()}
     useWorkspaces={workspacesHook(options.items)}
     useStore={bindSnapshotSelector(store)}
     actions={store.actions}
