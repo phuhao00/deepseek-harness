@@ -2,7 +2,7 @@
  * Studio overlay open state. Availability is decided in apply() before this
  * store is seated; the overlay only needs open/close.
  */
-import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-runtime/client'
+import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
 
 /** Viewing state for the studio overlay. */
 export type StudioViewState = {

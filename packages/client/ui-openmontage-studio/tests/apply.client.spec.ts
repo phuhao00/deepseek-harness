@@ -1,21 +1,20 @@
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-runtime/client'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { usePinnedBrowserLanguages } from '@deepseek-ai/dsh-client-test-runtime'
 import { apply, inject } from '@deepseek-ai/dsh-client-ui-openmontage-studio/client'
 import type { StudioOverlayInjected } from '@deepseek-ai/dsh-client-ui-openmontage-studio/client'
+import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { StudioFooterAction } from '../src/client/StudioFooterAction.tsx'
 import { StudioOverlay } from '../src/client/StudioOverlay.tsx'
 
 usePinnedBrowserLanguages('zh-CN')
 
-let rpc = 0
 function ok<T>(value: T) {
-  return { rpcId: `studio-${rpc++}` as never, result: { ok: true as const, value } }
+  return { ok: true as const, value }
 }
 function fail(message: string) {
-  return { rpcId: `studio-${rpc++}` as never, result: { ok: false as const, error: { code: 'internal', message, details: {} } } }
+  return { ok: false as const, error: { code: 'internal', message, details: {} } }
 }
 
 function namespace(value: Record<string, unknown> = { outputDurationSeconds: 30, outputResolution: '1080p' }) {
@@ -69,8 +68,12 @@ async function bench(options: {
     ? { ok: false as const, error: { code: 'internal', message: 'prompt denied', details: {} } }
     : { ok: true as const, value: { accepted: true as const } })
   const binding = vi.fn(() => options.hasSession === false ? undefined : ({ session: { prompt } }))
-  ctx.provide('connection', { api: { settings: { describe, mutate } } } as never)
-  ctx.provide('workspaces', { pickDirectory, listDirectory, create, connectWorkspace } as never)
+  const settings = { describe, mutate }
+  ctx.provide('connection', {} as never)
+  ctx.provide('remote', { settings } as never)
+  ctx.provide('remote.settings', settings as never)
+  ctx.provide('workspaces', { create } as never)
+  ctx.provide('uiWorkspace', { pickDirectory, listDirectory, connectWorkspace } as never)
   ctx.provide('sessions', { open, binding } as never)
   const locale = new LocaleRuntime(ctx)
   ctx.provide('locale', locale)
@@ -87,7 +90,9 @@ function declare(slots: SlotRegistry, ...names: HoleName[]): () => void {
 
 describe('ui-openmontage-studio apply', () => {
   it('declares the services it drives', () => {
-    expect(inject).toEqual(['slots', 'locale', 'connection', 'sessions', 'workspaces'])
+    expect(inject).toEqual([
+      'slots', 'locale', 'connection', 'remote', 'remote.settings', 'sessions', 'workspaces', 'uiWorkspace',
+    ])
   })
 
   it('registers the footer action and overlay for declarations before or after apply', async () => {
@@ -170,16 +175,16 @@ describe('ui-openmontage-studio apply', () => {
       revision: 7,
     })
     await overlay.mutateSettings(15, '720p', '1080p', 'cost', 7)
-    expect(b.mutate).toHaveBeenCalledWith({
-      ns: 'openmontage',
-      ops: [
+    expect(b.mutate).toHaveBeenCalledWith(
+      'openmontage',
+      [
         { op: 'set', path: ['outputDurationSeconds'], value: 15 },
         { op: 'set', path: ['outputResolution'], value: '720p' },
         { op: 'set', path: ['outputUpscaleTo'], value: '1080p' },
         { op: 'set', path: ['generationProfile'], value: 'cost' },
       ],
-      expectedRevision: 7,
-    })
+      7,
+    )
     await expect(overlay.pickDirectory()).resolves.toBe('/picked')
     await expect(overlay.listDirectory('/ws')).resolves.toEqual({ path: '/ws', entries: [] })
     await expect(overlay.createWorkspace('/tmp/film')).resolves.toEqual({

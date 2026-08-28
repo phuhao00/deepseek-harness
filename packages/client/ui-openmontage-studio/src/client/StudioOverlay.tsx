@@ -6,7 +6,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { Button, IconCloseOutline16 } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-client-runtime/client'
+import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type { createStudioStore } from './stores.ts'
 import {

@@ -5,13 +5,22 @@
  * renders nothing until `settings.describe` exposes the `openmontage`
  * namespace. Export discipline: packages/client/AGENTS.md.
  */
-import type { ClientContext } from '@deepseek-ai/dsh-client-runtime/client'
-import type { ConnectionHandle, SessionId } from '@deepseek-ai/dsh-api-remotes/client'
+import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
+// Type-only: pull the Session and Workspace Controller service merges.
+import type {} from '@deepseek-ai/dsh-api-session-controller/client'
+import type {} from '@deepseek-ai/dsh-api-workspace-controller/client'
+// Type-only: pull the connection lifecycle event.
+import type {} from '@deepseek-ai/dsh-client-connection/client'
 // Type-only: SlotMap merges for sidebar.footer.action and shell.page.
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
+// Type-only: pull the slots service and standard Session/Workspace props.
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { StudioFooterAction } from './StudioFooterAction.tsx'
 import { StudioOverlay } from './StudioOverlay.tsx'
 import type { StudioOverlayInjected, StudioSettingsSnapshot } from './StudioOverlay.tsx'
@@ -34,8 +43,10 @@ const NS = 'openmontage.studio'
 /** Host settings namespace that means OpenMontage is mounted. */
 const OPENMONTAGE_NS = 'openmontage'
 
-/** Required services: slots, locale, connection, sessions, workspaces. */
-export const inject = ['slots', 'locale', 'connection', 'sessions', 'workspaces']
+/** Required services: UI composition, generated settings Remote, and Client models. */
+export const inject = [
+  'slots', 'locale', 'connection', 'remote', 'remote.settings', 'sessions', 'workspaces', 'uiWorkspace',
+]
 
 /**
  * Register dictionaries, then the sidebar action and center page once the
@@ -46,7 +57,6 @@ export const inject = ['slots', 'locale', 'connection', 'sessions', 'workspaces'
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-openmontage-studio: dictionaries')
 
-  const connection = ctx.get('connection') as ConnectionHandle
   const store = createStudioStore()
   let mounted = false
   const listeners = new Set<() => void>()
@@ -63,19 +73,19 @@ export function apply(ctx: ClientContext): void {
     for (const listener of listeners) listener()
   }
   const refreshMounted = (): void => {
-    void connection.api.settings.describe({}).then((response) => {
-      if (!response.result.ok) {
+    void ctx.remote.settings.describe().then((response) => {
+      if (!response.ok) {
         setMounted(false)
         return
       }
-      setMounted(response.result.value.namespaces.some(row => row.ns === OPENMONTAGE_NS))
+      setMounted(response.value.namespaces.some(row => row.ns === OPENMONTAGE_NS))
     }, () => { setMounted(false) })
   }
 
   const describeStudio = async (): Promise<StudioSettingsSnapshot> => {
-    const response = await connection.api.settings.describe({})
-    if (!response.result.ok) throw new Error(response.result.error.message)
-    const namespace = response.result.value.namespaces.find(row => row.ns === OPENMONTAGE_NS)
+    const response = await ctx.remote.settings.describe()
+    if (!response.ok) throw new Error(response.error.message)
+    const namespace = response.value.namespaces.find(row => row.ns === OPENMONTAGE_NS)
     if (namespace === undefined) {
       setMounted(false)
       return {
@@ -95,28 +105,28 @@ export function apply(ctx: ClientContext): void {
   const overlayInjected: StudioOverlayInjected = {
     describeStudio,
     mutateSettings: async (durationSeconds, resolution, upscaleTo, generationProfile, expectedRevision) => {
-      const response = await connection.api.settings.mutate({
-        ns: OPENMONTAGE_NS,
-        ops: [
+      const response = await ctx.remote.settings.mutate(
+        OPENMONTAGE_NS,
+        [
           { op: 'set', path: ['outputDurationSeconds'], value: durationSeconds },
           { op: 'set', path: ['outputResolution'], value: resolution },
           { op: 'set', path: ['outputUpscaleTo'], value: upscaleTo },
           { op: 'set', path: ['generationProfile'], value: generationProfile },
         ],
         expectedRevision,
-      })
-      if (!response.result.ok) throw new Error(response.result.error.message)
+      )
+      if (!response.ok) throw new Error(response.error.message)
     },
-    pickDirectory: () => ctx.workspaces.pickDirectory(),
+    pickDirectory: () => ctx.uiWorkspace.pickDirectory(),
     listDirectory: async (path, signal) => {
-      const listing = await ctx.workspaces.listDirectory(path, signal)
+      const listing = await ctx.uiWorkspace.listDirectory(path, signal)
       return { path: listing.path, entries: listing.entries }
     },
     createWorkspace: async (path) => {
       const workspace = await ctx.workspaces.create({ path })
       return { workspaceId: workspace.workspaceId, path: workspace.path }
     },
-    connectWorkspace: workspaceId => ctx.workspaces.connectWorkspace(workspaceId),
+    connectWorkspace: workspaceId => ctx.uiWorkspace.connectWorkspace(workspaceId),
     openSession: (sessionId) => { ctx.sessions.open(sessionId) },
     prompt: async (sessionId: SessionId, text: string) => {
       const session = ctx.sessions.binding(sessionId)?.session

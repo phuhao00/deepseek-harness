@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createSnapshotStore, type SessionListState, type WorkspaceListState } from '@deepseek-ai/dsh-client-runtime/client'
+import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { WorkspaceSnapshot, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { StudioOverlay, type StudioOverlayInjected, type StudioSettingsSnapshot } from '../src/client/StudioOverlay.tsx'
 import { createStudioStore } from '../src/client/stores.ts'
 import { zh } from '../src/client/locales.ts'
-import type { WorkspaceView } from '@deepseek-ai/dsh-client-runtime/client'
 
 afterEach(cleanup)
 
@@ -28,9 +29,8 @@ function emptySessions() {
 }
 
 function workspacesHook(items: readonly WorkspaceView[] = [workspace]) {
-  return bindSnapshotSelector(createSnapshotStore<WorkspaceListState>({
+  return bindSnapshotSelector(createSnapshotStore<WorkspaceSnapshot>({
     items: [...items], archivedSessionIds: [], state: 'idle', phase: 'ready', error: null,
-    baselinesReady: true, recentWorkspaceId: undefined,
   }))
 }
 
